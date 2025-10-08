@@ -1,4 +1,6 @@
-require('dotenv').config(); // ✅ Load .env variables
+// ✅ Load environment variables
+require('dotenv').config();
+
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -8,55 +10,71 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// ✅ Connect to MongoDB using .env
-mongoose.connect(process.env.MONGO_URL)
+// ✅ Use .env MongoDB URL or fallback to local MongoDB
+const mongoURI = process.env.MONGO_URL || "mongodb://localhost:27017/mern-crud";
+
+// ✅ Root route for Render deployment check
+app.get('/', (req, res) => {
+  res.send("✅ Server is up and running — Deployed successfully on Render!");
+});
+
+// ✅ Connect to MongoDB
+mongoose.connect(mongoURI, {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+})
   .then(() => console.log("✅ MongoDB Connected Successfully"))
   .catch(err => console.error("❌ MongoDB Connection Error:", err));
 
-// ✅ Get all users
-app.get('/', (req, res) => {
-  UserModel.find({})
-    .then(users => res.json(users))
-    .catch(err => res.json(err));
+// ✅ CRUD Routes
+app.get('/users', async (req, res) => {
+  try {
+    const users = await UserModel.find({});
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// ✅ Get user by ID
-app.get('/getUser/:id', (req, res) => {
-  const id = req.params.id;
-  UserModel.findById(id)
-    .then(user => res.json(user))
-    .catch(err => res.json(err));
+app.get('/getUser/:id', async (req, res) => {
+  try {
+    const user = await UserModel.findById(req.params.id);
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// ✅ Update user
-app.put('/updateUser/:id', (req, res) => {
-  const id = req.params.id;
-  UserModel.findByIdAndUpdate(id, {
-    name: req.body.name,
-    email: req.body.email,
-    age: req.body.age
-  }, { new: true })
-    .then(user => res.json(user))
-    .catch(err => res.json(err));
+app.put('/updateUser/:id', async (req, res) => {
+  try {
+    const updatedUser = await UserModel.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    res.json(updatedUser);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// ✅ Delete user
-app.delete('/deleteUser/:id', (req, res) => {
-  const id = req.params.id;
-  UserModel.findByIdAndDelete(id)
-    .then(result => res.json(result))
-    .catch(err => res.json(err));
+app.delete('/deleteUser/:id', async (req, res) => {
+  try {
+    const result = await UserModel.findByIdAndDelete(req.params.id);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// ✅ Create user
-app.post("/createUser", (req, res) => {
-  UserModel.create(req.body)
-    .then(user => res.json(user))
-    .catch(err => res.json(err));
+app.post('/createUser', async (req, res) => {
+  try {
+    const user = await UserModel.create(req.body);
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // ✅ Start server
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`🌍 Visit: https://your-render-url.onrender.com`);
 });
